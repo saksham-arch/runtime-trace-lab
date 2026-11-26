@@ -74,6 +74,7 @@ class SpanAnalysisTests(unittest.TestCase):
         self.assertEqual(summary.root_count, 2)
         self.assertEqual(summary.wall_time_ns, 70)
         self.assertEqual(summary.root_covered_ns, 70)
+        self.assertEqual(summary.root_gap_count, 0)
         self.assertEqual(summary.root_coverage_ratio, 1.0)
         self.assertEqual(summary.peak_concurrency, 2)
         self.assertEqual(summary.maximum_depth, 0)
@@ -102,6 +103,7 @@ class SpanAnalysisTests(unittest.TestCase):
 
         self.assertEqual(summary.wall_time_ns, 50)
         self.assertEqual(summary.root_covered_ns, 30)
+        self.assertEqual(summary.root_gap_count, 1)
         self.assertEqual(summary.largest_root_gap_ns, 20)
         self.assertEqual(summary.root_coverage_ratio, 0.6)
 
@@ -114,6 +116,29 @@ class SpanAnalysisTests(unittest.TestCase):
             ]
         )
         self.assertEqual(summary.largest_root_gap_ns, 15)
+        self.assertEqual(summary.root_gap_count, 1)
+
+    def test_counts_separate_root_coverage_gaps(self) -> None:
+        summary = summarize_trace(
+            [
+                Span("a", None, "worker", 0, 10),
+                Span("b", None, "worker", 20, 30),
+                Span("c", None, "worker", 40, 50),
+            ]
+        )
+        self.assertEqual(summary.root_gap_count, 2)
+        self.assertEqual(summary.largest_root_gap_ns, 10)
+
+    def test_zero_duration_root_does_not_split_a_coverage_gap(self) -> None:
+        summary = summarize_trace(
+            [
+                Span("a", None, "worker", 0, 10),
+                Span("marker", None, "event", 20, 20),
+                Span("b", None, "worker", 30, 40),
+            ]
+        )
+        self.assertEqual(summary.root_gap_count, 1)
+        self.assertEqual(summary.largest_root_gap_ns, 20)
 
     def test_zero_duration_trace_has_undefined_root_coverage_ratio(self) -> None:
         summary = summarize_trace([Span("event", None, "marker", 5, 5)])

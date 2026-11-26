@@ -39,6 +39,7 @@ class TraceSummary:
     end_ns: int
     wall_time_ns: int
     root_covered_ns: int
+    root_gap_count: int
     largest_root_gap_ns: int
     root_coverage_ratio: Optional[float]
     peak_concurrency: int
@@ -73,15 +74,18 @@ def _covered_duration(intervals: list[tuple[int, int]]) -> int:
     return total + current_end - current_start
 
 
-def _largest_gap(intervals: list[tuple[int, int]]) -> int:
-    """Find the widest uncovered interval between overlapping root spans."""
-    ordered = sorted(intervals)
-    largest = 0
+def _root_gaps(intervals: list[tuple[int, int]]) -> list[int]:
+    """Find uncovered intervals between merged root-span coverage islands."""
+    ordered = sorted((start, end) for start, end in intervals if start < end)
+    if not ordered:
+        return []
+    gaps: list[int] = []
     current_end = ordered[0][1]
     for start, end in ordered[1:]:
-        largest = max(largest, start - current_end)
+        if start > current_end:
+            gaps.append(start - current_end)
         current_end = max(current_end, end)
-    return largest
+    return gaps
 
 
 def _peak_concurrency(intervals: list[tuple[int, int]]) -> int:
@@ -172,6 +176,7 @@ def summarize_trace(spans: Iterable[Span]) -> TraceSummary:
     wall_time = end - start
     root_intervals = [(root.start_ns, root.end_ns) for root in roots]
     root_covered = _covered_duration(root_intervals)
+    root_gaps = _root_gaps(root_intervals)
     return TraceSummary(
         span_count=len(span_list),
         root_count=len(roots),
@@ -179,7 +184,8 @@ def summarize_trace(spans: Iterable[Span]) -> TraceSummary:
         end_ns=end,
         wall_time_ns=wall_time,
         root_covered_ns=root_covered,
-        largest_root_gap_ns=_largest_gap(root_intervals),
+        root_gap_count=len(root_gaps),
+        largest_root_gap_ns=max(root_gaps, default=0),
         root_coverage_ratio=(root_covered / wall_time if wall_time > 0 else None),
         peak_concurrency=_peak_concurrency(
             [(span.start_ns, span.end_ns) for span in span_list]

@@ -36,6 +36,10 @@ thread or CPU concurrency.
 `largest_root_gap_ns` reports the widest interval between root-span coverage
 islands after overlapping roots are merged. It is zero when coverage is
 continuous; the gap can still represent intentional idle time.
+`root_gap_count` reports how many uncovered intervals separate those islands.
+Together, the count and largest gap distinguish one long pause from several
+short ones without claiming why the gaps occurred. Zero-duration root markers
+do not split a coverage gap.
 
 The trace summary also reports maximum nesting depth. Depth describes emitted
 parent relationships; it is not a call-stack sample or a measure of complexity.
