@@ -13,6 +13,12 @@ class Span:
     end_ns: int
 
     def __post_init__(self) -> None:
+        if not isinstance(self.span_id, str) or not isinstance(self.name, str):
+            raise ValueError("span_id and name must be strings")
+        if self.parent_id is not None and not isinstance(self.parent_id, str):
+            raise ValueError("parent_id must be a string or null")
+        if type(self.start_ns) is not int or type(self.end_ns) is not int:
+            raise ValueError("timestamps must be integer nanoseconds")
         if not self.span_id or not self.name:
             raise ValueError("span_id and name must not be empty")
         if self.start_ns < 0 or self.end_ns < self.start_ns:

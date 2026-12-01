@@ -21,6 +21,8 @@ roots are depth 0, their children are depth 1, and so on.
 The JSON Lines loader requires string identifiers and names, a string or null
 parent, and integer nanosecond timestamps. It rejects fractional numbers,
 booleans, and numeric strings instead of silently converting them.
+The Python `Span` constructor applies the same type checks, so callers that
+build spans directly cannot bypass the loader's input contract.
 Duplicate JSON keys are rejected, since silently taking the last value can
 change a span's identity or timing.
 

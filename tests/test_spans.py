@@ -13,6 +13,18 @@ from runtime_trace_lab import (
 
 
 class SpanAnalysisTests(unittest.TestCase):
+    def test_direct_span_construction_rejects_coerced_fields(self) -> None:
+        invalid = [
+            (1, None, "work", 0, 1),
+            ("a", 1, "work", 0, 1),
+            ("a", None, 1, 0, 1),
+            ("a", None, "work", True, 1),
+            ("a", None, "work", 0, "1"),
+        ]
+        for fields in invalid:
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                Span(*fields)
+
     def test_jsonl_loader_rejects_duplicate_fields(self) -> None:
         with TemporaryDirectory() as directory:
             path = Path(directory) / "trace.jsonl"
