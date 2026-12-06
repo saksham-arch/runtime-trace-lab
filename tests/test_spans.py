@@ -1,8 +1,12 @@
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from runtime_trace_lab.__main__ import load_spans
+from runtime_trace_lab.__main__ import load_spans, main
 
 from runtime_trace_lab import (
     Span,
@@ -13,6 +17,26 @@ from runtime_trace_lab import (
 
 
 class SpanAnalysisTests(unittest.TestCase):
+    def test_cli_reads_jsonl_from_standard_input(self) -> None:
+        source = StringIO(
+            '{"span_id":"root","name":"work","start_ns":0,"end_ns":10}\n'
+        )
+        output = StringIO()
+        with patch("sys.argv", ["runtime-trace-lab", "-", "--summary"]), patch(
+            "sys.stdin", source
+        ), redirect_stdout(output):
+            main()
+
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["trace"]["span_count"], 1)
+        self.assertEqual(payload["spans"][0]["inclusive_ns"], 10)
+
+    def test_stdin_errors_report_stream_line_number(self) -> None:
+        with patch("sys.argv", ["runtime-trace-lab", "-"]), patch(
+            "sys.stdin", StringIO("\n{}\n")
+        ), self.assertRaisesRegex(ValueError, "invalid span on line 2"):
+            main()
+
     def test_direct_span_construction_rejects_coerced_fields(self) -> None:
         invalid = [
             (1, None, "work", 0, 1),

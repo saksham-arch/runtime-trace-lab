@@ -11,6 +11,7 @@ containment, then reports inclusive and exclusive duration for each span.
 ```bash
 PYTHONPATH=src python3 -m runtime_trace_lab trace.jsonl
 PYTHONPATH=src python3 -m runtime_trace_lab trace.jsonl --summary
+cat trace.jsonl | PYTHONPATH=src python3 -m runtime_trace_lab - --summary
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
@@ -25,6 +26,9 @@ The Python `Span` constructor applies the same type checks, so callers that
 build spans directly cannot bypass the loader's input contract.
 Duplicate JSON keys are rejected, since silently taking the last value can
 change a span's identity or timing.
+Use `-` as the path to read JSON Lines from standard input, including from a
+live producer. Input is consumed once; the command reports results after the
+stream closes. Line numbers in validation errors refer to the input stream.
 
 Summary mode reports the trace envelope, the union of root-span coverage, and
 peak simultaneous spans. `root_coverage_ratio` divides root coverage by the
