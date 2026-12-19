@@ -129,6 +129,15 @@ class SpanAnalysisTests(unittest.TestCase):
         self.assertEqual(timings["grandchild"].depth, 2)
         self.assertEqual(summary.maximum_depth, 2)
 
+    def test_depths_work_when_children_precede_their_parents(self) -> None:
+        spans = [
+            Span("leaf", "child", "leaf", 20, 30),
+            Span("child", "root", "child", 10, 40),
+            Span("root", None, "root", 0, 50),
+        ]
+        depths = {timing.span_id: timing.depth for timing in analyze_spans(spans)}
+        self.assertEqual(depths, {"root": 0, "child": 1, "leaf": 2})
+
     def test_reports_gaps_between_root_spans(self) -> None:
         summary = summarize_trace(
             [

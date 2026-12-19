@@ -110,13 +110,28 @@ def _peak_concurrency(intervals: list[tuple[int, int]]) -> int:
     return peak
 
 
-def _span_depth(span: Span, indexed: dict[str, Span]) -> int:
-    depth = 0
-    parent_id = span.parent_id
-    while parent_id is not None:
-        depth += 1
-        parent_id = indexed[parent_id].parent_id
-    return depth
+def _span_depths(indexed: dict[str, Span]) -> dict[str, int]:
+    depths: dict[str, int] = {}
+    for span in indexed.values():
+        path: list[str] = []
+        seen: set[str] = set()
+        current = span
+        while current.span_id not in depths:
+            if current.span_id in seen:
+                raise ValueError("span parent relationships must be acyclic")
+            seen.add(current.span_id)
+            path.append(current.span_id)
+            if current.parent_id is None:
+                break
+            parent = indexed.get(current.parent_id)
+            if parent is None:
+                raise ValueError(f"missing parent {current.parent_id!r}")
+            current = parent
+        depth = depths[current.span_id] + 1 if current.span_id in depths else 0
+        for span_id in reversed(path):
+            depths[span_id] = depth
+            depth += 1
+    return depths
 
 
 def _nearest_rank_p95(values: list[int]) -> int:
@@ -130,17 +145,7 @@ def analyze_spans(spans: Iterable[Span]) -> list[SpanTiming]:
     if len(indexed) != len(span_list):
         raise ValueError("span_id values must be unique")
 
-    for span in span_list:
-        seen = {span.span_id}
-        parent_id = span.parent_id
-        while parent_id is not None:
-            if parent_id in seen:
-                raise ValueError("span parent relationships must be acyclic")
-            seen.add(parent_id)
-            parent = indexed.get(parent_id)
-            if parent is None:
-                break
-            parent_id = parent.parent_id
+    depths = _span_depths(indexed)
 
     children: dict[str, list[Span]] = {}
     for span in span_list:
@@ -162,7 +167,7 @@ def analyze_spans(spans: Iterable[Span]) -> list[SpanTiming]:
                 span.span_id,
                 span.parent_id,
                 span.name,
-                _span_depth(span, indexed),
+                depths[span.span_id],
                 inclusive,
                 inclusive - _covered_duration(child_intervals),
             )
