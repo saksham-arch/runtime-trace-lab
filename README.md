@@ -12,6 +12,7 @@ containment, then reports inclusive and exclusive duration for each span.
 PYTHONPATH=src python3 -m runtime_trace_lab trace.jsonl
 PYTHONPATH=src python3 -m runtime_trace_lab trace.jsonl --summary
 cat trace.jsonl | PYTHONPATH=src python3 -m runtime_trace_lab - --summary
+PYTHONPATH=src python3 -m runtime_trace_lab trace.jsonl --summary --top-operations 5
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
@@ -66,3 +67,6 @@ duration exists and are `null` for an all-zero-duration trace. This is a
 composition of emitted spans, not CPU utilization or a claim about untraced
 work; overlapping branches can also accumulate more exclusive duration than
 wall-clock time.
+`--top-operations` limits the ranked operation list in summary output while
+retaining the full trace and span timings. Shares still use all operations,
+including those omitted from the displayed list.

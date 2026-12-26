@@ -17,6 +17,22 @@ from runtime_trace_lab import (
 
 
 class SpanAnalysisTests(unittest.TestCase):
+    def test_cli_limits_ranked_operations_without_changing_shares(self) -> None:
+        source = StringIO(
+            '{"span_id":"root","name":"root","start_ns":0,"end_ns":10}\n'
+            '{"span_id":"child","parent_id":"root","name":"child","start_ns":0,"end_ns":6}\n'
+        )
+        output = StringIO()
+        with patch(
+            "sys.argv", ["runtime-trace-lab", "-", "--summary", "--top-operations", "1"]
+        ), patch("sys.stdin", source), redirect_stdout(output):
+            main()
+        payload = json.loads(output.getvalue())
+        self.assertEqual(len(payload["operations"]), 1)
+        self.assertEqual(payload["operations"][0]["name"], "child")
+        self.assertEqual(payload["operations"][0]["exclusive_share_of_total"], 0.6)
+        self.assertEqual(len(payload["spans"]), 2)
+
     def test_cli_reads_jsonl_from_standard_input(self) -> None:
         source = StringIO(
             '{"span_id":"root","name":"work","start_ns":0,"end_ns":10}\n'

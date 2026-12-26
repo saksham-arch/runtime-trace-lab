@@ -55,13 +55,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Analyze runtime span JSONL")
     parser.add_argument("path", type=Path)
     parser.add_argument("--summary", action="store_true")
+    parser.add_argument("--top-operations", type=int, help="limit ranked operation summaries")
     args = parser.parse_args()
+    if args.top_operations is not None and (not args.summary or args.top_operations < 1):
+        parser.error("--top-operations requires --summary and a positive limit")
     spans = _parse_spans(sys.stdin) if str(args.path) == "-" else load_spans(args.path)
     timings = [asdict(item) for item in analyze_spans(spans)]
+    operations = summarize_operations(spans) if args.summary else []
+    if args.top_operations is not None:
+        operations = operations[:args.top_operations]
     payload = (
         {
             "trace": asdict(summarize_trace(spans)),
-            "operations": [asdict(item) for item in summarize_operations(spans)],
+            "operations": [asdict(item) for item in operations],
             "spans": timings,
         }
         if args.summary
